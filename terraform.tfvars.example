@@ -1,0 +1,46 @@
+# Copy this file to terraform.tfvars and fill in your values
+# cp terraform.tfvars.example terraform.tfvars
+
+# Required: Your Hetzner Cloud API token
+hcloud_token = "your_hcloud_api_token_here"
+
+# Project configuration
+project_name = "myapp"
+environment  = "prod"
+
+# Network configuration
+network_cidr = "10.0.0.0/8"
+
+# Server configuration
+server_count = 3
+server_type  = "cx22"        # Other options: cx11, cx21, cx31, cx41, etc.
+server_image = "ubuntu-22.04" # Other options: ubuntu-20.04, debian-12, centos-8, etc.
+
+# Storage configuration
+volume_count = 2
+volume_size  = 50  # in GB
+
+# Load balancer configuration
+lb_algorithm = "round_robin"
+lb_port      = 80
+enable_https = true
+
+# Certificate configuration (for managed certificate)
+certificate_name = "api.example.com"  # Set to your domain name
+# OR use existing certificate:
+# certificate_path = "./path/to/cert.pem"
+# private_key_path = "./path/to/key.pem"
+
+# Infrastructure location
+location = "nbg1"  # Other options: fsn1 (Falkenstein), hel1 (Helsinki), ash (Ashburn)
+
+# DNS servers
+dns_servers = ["8.8.8.8", "8.8.4.4"]
+
+# Tags for resource management
+tags = {
+  Terraform   = "true"
+  Environment = "prod"
+  Team        = "devops"
+  Project     = "myapp"
+}

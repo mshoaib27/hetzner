@@ -1,0 +1,34 @@
+# Terraform files
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+terraform.tfvars
+terraform.tfvars.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+crash.log
+override.tf.json
+override.tf
+.terraformrc
+terraform.rc
+
+# SSH keys
+*.pem
+*.pub
+private_key
+
+# Certificates
+*.crt
+*.key
+*.csr

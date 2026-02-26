@@ -1,0 +1,303 @@
+# Advanced Terraform Configuration for Hetzner Cloud
+# 
+# This file contains additional configurations and examples
+# for more advanced use cases. Uncomment and modify as needed.
+
+# ============================================
+# ADDITIONAL FIREWALL RULES (if needed)
+# ============================================
+
+# For database server access
+# rule {
+#   direction = "in"
+#   source_ips = ["10.0.0.0/16"]  # Allow from private network only
+#   protocol = "tcp"
+#   port     = "5432"  # PostgreSQL
+# }
+
+# For Redis cache
+# rule {
+#   direction = "in"
+#   source_ips = ["10.0.0.0/16"]
+#   protocol = "tcp"
+#   port     = "6379"
+# }
+
+# ============================================
+# SERVER GROUPS (Advanced targeting)
+# ============================================
+
+# resource "hcloud_server_group" "web" {
+#   name = "${var.project_name}-web-servers"
+#   type = "resilience"
+# }
+
+# Then attach servers to group:
+# resource "hcloud_server" "main" {
+#   # ... other config ...
+#   placement_group_id = hcloud_server_group.web.id
+# }
+
+# ============================================
+# MULTIPLE LOAD BALANCER TARGET GROUPS
+# ============================================
+
+# resource "hcloud_load_balancer_target_group" "api" {
+#   load_balancer_id = hcloud_load_balancer.main.id
+#   name             = "${var.project_name}-api-targets"
+#   protocol         = "tcp"
+#   health_check {
+#     protocol = "http"
+#     port     = 8080
+#     path     = "/health"
+#     interval = 15
+#     timeout  = 10
+#   }
+# }
+
+# resource "hcloud_load_balancer_target_group" "web" {
+#   load_balancer_id = hcloud_load_balancer.main.id
+#   name             = "${var.project_name}-web-targets"
+#   protocol         = "tcp"
+#   health_check {
+#     protocol = "http"
+#     port     = 80
+#     path     = "/"
+#     interval = 15
+#     timeout  = 10
+#   }
+# }
+
+# ============================================
+# CUSTOM LOAD BALANCER SERVICES
+# ============================================
+
+# resource "hcloud_load_balancer_service" "api" {
+#   load_balancer_id = hcloud_load_balancer.main.id
+#   protocol         = "tcp"
+#   listen_port      = 8080
+#   destination_port = 8080
+#   http {
+#     sticky_sessions = true
+#     cookie_name     = "API_SESSION"
+#   }
+# }
+
+# ============================================
+# PRIVATE VOLUMES (encrypted storage)
+# ============================================
+
+# resource "hcloud_volume" "encrypted" {
+#   count             = 2
+#   name              = "${var.project_name}-encrypted-volume-${count.index + 1}"
+#   size              = 100
+#   location          = var.location
+#   format            = "linux"
+#   labels            = var.tags
+#   is_locked         = true  # Prevent accidental deletion
+# }
+
+# ============================================
+# AUTO-SCALING WITH DATA SOURCES
+# ============================================
+
+# # Get available server types
+# data "hcloud_server_types" "available" {}
+
+# # Get available images
+# data "hcloud_images" "available" {
+#   include_deprecated = false
+# }
+
+# ============================================
+# SNAPSHOT FOR BACKUPS
+# ============================================
+
+# resource "hcloud_volume_snapshot" "backup" {
+#   count      = var.volume_count
+#   volume_id  = hcloud_volume.storage[count.index].id
+#   labels     = var.tags
+#   description = "Daily backup - ${formatdate("YYYY-MM-DD", timestamp())}"
+# }
+
+# ============================================
+# SCHEDULED SNAPSHOT WITH LOCAL EXEC
+# ============================================
+
+# resource "null_resource" "daily_backup" {
+#   provisioner "local-exec" {
+#     command = "echo 'Backup scheduled' && date"
+#   }
+
+#   triggers = {
+#     volumes = join(",", hcloud_volume.storage[*].id)
+#   }
+# }
+
+# ============================================
+# NETWORK ROUTES
+# ============================================
+
+# resource "hcloud_network_route" "vpn" {
+#   network_id  = hcloud_network.main.id
+#   destination = "192.168.0.0/16"
+#   gateway     = "10.0.0.254"
+# }
+
+# ============================================
+# DATABASE SERVER SETUP
+# ============================================
+
+# variable "database_image" {
+#   type    = string
+#   default = "ubuntu-22.04"
+# }
+
+# resource "hcloud_server" "database" {
+#   name        = "${var.project_name}-db-server"
+#   image       = var.database_image
+#   server_type = "cx31"  # More powerful for DB
+#   location    = var.location
+#   network {
+#     network_id = hcloud_network.main.id
+#     ip         = "10.0.0.10"
+#   }
+
+#   provisioner "remote-exec" {
+#     inline = [
+#       "apt-get update",
+#       "apt-get install -y postgresql postgresql-contrib",
+#       "systemctl start postgresql",
+#       "systemctl enable postgresql"
+#     ]
+
+#     connection {
+#       type  = "ssh"
+#       user  = "root"
+#       host  = self.public_net[0].ipv4.ip
+#     }
+#   }
+# }
+
+# ============================================
+# CLOUD-INIT USER DATA
+# ============================================
+
+# variable "user_data" {
+#   type = string
+#   default = <<-EOF
+#     #!/bin/bash
+#     apt-get update
+#     apt-get install -y curl wget git htop
+#     curl -sSL https://get.docker.com | sh
+#     EOF
+# }
+
+# resource "hcloud_server" "with_init" {
+#   count       = 1
+#   name        = "${var.project_name}-docker-server"
+#   image       = var.server_image
+#   server_type = var.server_type
+#   user_data   = var.user_data
+#   location    = var.location
+#   network {
+#     network_id = hcloud_network.main.id
+#   }
+# }
+
+# ============================================
+# TERRAFORM MODULES (Advanced organization)
+# ============================================
+
+# # Directory structure:
+# # modules/
+# # ├── network/
+# # │   ├── main.tf
+# # │   ├── variables.tf
+# # │   └── outputs.tf
+# # ├── servers/
+# # │   ├── main.tf
+# # │   ├── variables.tf
+# # │   └── outputs.tf
+# # ├── load_balancer/
+# # │   ├── main.tf
+# # │   ├── variables.tf
+# # │   └── outputs.tf
+# # └── firewall/
+# #     ├── main.tf
+# #     ├── variables.tf
+# #     └── outputs.tf
+
+# # Usage:
+# module "network" {
+#   source = "./modules/network"
+#   
+#   project_name = var.project_name
+#   network_cidr = var.network_cidr
+#   location     = var.location
+# }
+
+# module "servers" {
+#   source = "./modules/servers"
+#   
+#   network_id          = module.network.id
+#   project_name        = var.project_name
+#   server_count        = var.server_count
+#   server_type         = var.server_type
+#   server_image        = var.server_image
+#   location            = var.location
+#   tags                = var.tags
+# }
+
+# ============================================
+# REMOTE STATE BACKEND (For teams)
+# ============================================
+
+# # Uncomment to use S3 backend
+# terraform {
+#   backend "s3" {
+#     bucket         = "my-terraform-state"
+#     key            = "hetzner/terraform.tfstate"
+#     region         = "eu-central-1"
+#     encrypt        = true
+#     dynamodb_table = "terraform-locks"
+#   }
+# }
+
+# # Or use Terraform Cloud
+# terraform {
+#   cloud {
+#     organization = "my-org"
+#
+#     workspaces {
+#       name = "hetzner-prod"
+#     }
+#   }
+# }
+
+# ============================================
+# MONITORING WITH GRAFANA (Optional)
+# ============================================
+
+# # Install Prometheus + Grafana on monitoring server
+# resource "hcloud_server" "monitoring" {
+#   name        = "${var.project_name}-monitoring"
+#   image       = var.server_image
+#   server_type = "cx22"
+#   location    = var.location
+#   network {
+#     network_id = hcloud_network.main.id
+#     ip         = "10.0.0.20"
+#   }
+
+#   provisioner "remote-exec" {
+#     inline = [
+#       "apt-get update",
+#       "apt-get install -y prometheus grafana-server",
+#       "systemctl start prometheus",
+#       "systemctl start grafana-server",
+#       "systemctl enable prometheus",
+#       "systemctl enable grafana-server"
+#     ]
+#   }
+# }
